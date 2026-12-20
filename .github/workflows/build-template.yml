@@ -13,19 +13,22 @@ on:
         description: "Rebuild and commit even if the sources did not change"
         type: boolean
         default: false
-  push:
-    branches: [master]
-    paths:
-      - "app/src/main/java/com/star4droid/template/**"
-      - "app/src/main/java/com/star4droid/star2d/ElementDefs/**"
-      - "app/src/main/java/com/star4droid/star2d/Helpers/rtl/**"
-      - "app/src/main/java/com/star4droid/star2d/Helpers/Pair.java"
-      - "app/src/main/java/com/badlogic/**"
-      - "template/**"
-      - "tools/make_template.py"
-      - "tools/verify_template.py"
-      - "gradle.properties"
-      - ".github/workflows/build-template.yml"
+  # Modified for Lo3bati: the automatic run on every push was turned off to save the free GitHub Actions minutes.
+  # The template only needs rebuilding when the runtime sources change: run this workflow by hand then.
+  # (Remove the leading "# " from the lines below to turn the automatic run back on.)
+  # push:
+  #   branches: [master]
+  #   paths:
+  #     - "app/src/main/java/com/star4droid/template/**"
+  #     - "app/src/main/java/com/star4droid/star2d/ElementDefs/**"
+  #     - "app/src/main/java/com/star4droid/star2d/Helpers/rtl/**"
+  #     - "app/src/main/java/com/star4droid/star2d/Helpers/Pair.java"
+  #     - "app/src/main/java/com/badlogic/**"
+  #     - "template/**"
+  #     - "tools/make_template.py"
+  #     - "tools/verify_template.py"
+  #     - "gradle.properties"
+  #     - ".github/workflows/build-template.yml"
 
 permissions:
   contents: write

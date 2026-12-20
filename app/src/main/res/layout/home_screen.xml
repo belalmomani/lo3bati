@@ -23,7 +23,7 @@
             android:layout_height="34dp"
             android:background="@drawable/home_logo_bg"
             android:gravity="center"
-            android:text="2D"
+            android:text="ل"
             android:textColor="@color/home_text"
             android:textSize="14sp"
             android:textStyle="bold" />

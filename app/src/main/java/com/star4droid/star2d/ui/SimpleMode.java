@@ -29,7 +29,7 @@ import com.star4droid.star2d.ui.panels.ElementsPanel;
 
 final class SimpleMode {
     /** Shown in the top bar so a screenshot tells which build is really running. */
-    static final String BUILD_TAG = "نسخة 21";
+    static final String BUILD_TAG = "نسخة 33";
     private static final String FILE = "lo3bati_ui";
     private static final String KEY = "simple_mode";
 
@@ -93,7 +93,7 @@ final class SimpleMode {
     private boolean tourAsked = false;
     private boolean wiring = false;
     private TextView nextBtn;
-    private View addBtn, playBtn, moveBtn;
+    private View addBtn, makeBtn, playBtn, moveBtn;
     private final HashMap<String, View> cardViews = new HashMap<>();
     private android.animation.ValueAnimator pulseAnim;
     private View pulsing;
@@ -186,19 +186,18 @@ final class SimpleMode {
         main.setPadding(dp(8), dp(8), dp(8), dp(10));
         main.setGravity(Gravity.CENTER_VERTICAL);
         main.setClickable(true);
-        addBtn = bigButton(R.drawable.ic_s2_add, "أضف شيئاً", 0xFFFF9800, v -> showSheet());
-        main.addView(addBtn, Ui.margins(Ui.weight(2), a, 4, 0, 4, 0));
-        playBtn = bigButton(R.drawable.ic_s2_play, "العب الآن", 0xFF43A047, v -> {
+        // Only three big numbered steps: 1 add, 2 make it work, 3 play.
+        addBtn = stepButton("١", "أضف", 0xFFFF9800, v -> showSheet());
+        main.addView(addBtn, Ui.margins(Ui.weight(1), a, 4, 0, 4, 0));
+        makeBtn = stepButton("٢", "اجعله يعمل", 0xFF1E88E5, v -> withSelected(n -> showBehavior()));
+        main.addView(makeBtn, Ui.margins(Ui.weight(1), a, 4, 0, 4, 0));
+        playBtn = stepButton("٣", "العب", 0xFF43A047, v -> {
             tourEvent("play");
             shell.play();
         });
-        main.addView(playBtn, Ui.margins(Ui.weight(2), a, 4, 0, 4, 0));
-        TextView more = Ui.text(a, "المزيد", 14, Ui.TEXT);
-        more.setGravity(Gravity.CENTER);
-        more.setBackground(Ui.ripple(Ui.SURFACE_2, dp(16)));
-        more.setPadding(dp(8), dp(16), dp(8), dp(16));
-        more.setOnClickListener(v -> showMore());
-        main.addView(more, Ui.margins(Ui.weight(1), a, 4, 0, 4, 0));
+        main.addView(playBtn, Ui.margins(Ui.weight(1), a, 4, 0, 4, 0));
+        makeBtn.setAlpha(0.55f); // step 2 lights up once something is selected
+
         bottom.addView(main, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(86)));
 
         // ---- numbered steps popup (optional)
@@ -215,10 +214,14 @@ final class SimpleMode {
         int h = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.6f);
         overlay.addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h, Gravity.BOTTOM));
 
-        setHint("اضغط «أضف شيئاً» لتضيف أول شيء إلى لعبتك.");
+        setHint("اضغط «١ أضف» لتضيف أول شيء إلى لعبتك.");
         topPart = topCol;
         bottomPart = bottom;
         sheetsLayer = overlay;
+        // Arabic: the simple mode reads from right to left (first button on the right).
+        topPart.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        bottomPart.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        sheetsLayer.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     }
 
     private View topBar() {
@@ -232,6 +235,7 @@ final class SimpleMode {
         // A plain View with wrap_content height takes ALL the height it is offered (View.getDefaultSize), which made this
         // bar as tall as the screen. Give the spacer a fixed 1px height.
         top.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
+        top.addView(smallButton("المزيد", v -> showMore()), Ui.margins(new LinearLayout.LayoutParams(-2, -2), a, 4, 0, 0, 0));
         TextView steps = smallButton("الخطوات", v -> showSteps());
         steps.setBackground(Ui.rounded(0xFF1E88E5, dp(12)));
         top.addView(steps, Ui.margins(new LinearLayout.LayoutParams(-2, -2), a, 4, 0, 0, 0));
@@ -253,6 +257,23 @@ final class SimpleMode {
         t.setBackground(Ui.ripple(Ui.SURFACE_2, dp(12)));
         t.setOnClickListener(l);
         return t;
+    }
+
+    private LinearLayout stepButton(String number, String label, int color, View.OnClickListener l) {
+        LinearLayout b = Ui.column(a);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(6), dp(8), dp(6), dp(8));
+        b.setBackground(Ui.rounded(color, dp(18)));
+        TextView n = Ui.text(a, number, 22, 0xFFFFFFFF);
+        n.setTypeface(Typeface.DEFAULT_BOLD);
+        n.setGravity(Gravity.CENTER);
+        b.addView(n);
+        TextView t = Ui.text(a, label, 14, 0xFFFFFFFF);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setGravity(Gravity.CENTER);
+        b.addView(t);
+        b.setOnClickListener(l);
+        return b;
     }
 
     private LinearLayout bigButton(int icon, String label, int color, View.OnClickListener l) {
@@ -393,13 +414,9 @@ final class SimpleMode {
     // =============================================================== numbered steps (optional popup)
 
     private static final String[][] STEPS = {
-            {"أنشئ لعبة", "ابدأ لعبة جديدة باسمك"},
-            {"أضف أشياء", "اختر ما تريده من البطاقات"},
-            {"حرّك ورتّب", "ضع كل شيء في مكانه"},
-            {"ضع صوراً", "أحضر صوراً جاهزة والبس بها أشياءك"},
-            {"اجعلها تعمل", "ماذا يحدث عندما تلمس شيئاً؟"},
-            {"جرّب لعبتك", "العب الآن وانظر النتيجة"},
-            {"احفظ لعبتك", "حتى لا يضيع شيء"},
+            {"أضف", "اختر لاعباً أو عدواً أو عملة من البطاقات"},
+            {"اجعله يعمل", "المس شيئاً ثم اختر: لاعب، عدو، أو شيء يُجمع"},
+            {"العب", "جرّب لعبتك الآن"},
     };
 
     private void showSteps() {
@@ -414,7 +431,7 @@ final class SimpleMode {
         head.addView(title, Ui.weight(1));
         head.addView(smallButton("إغلاق", v -> hideSteps()));
         stepsSheet.addView(head, Ui.matchWrap());
-        TextView note = Ui.text(a, "الخطوات اختيارية، اضغط أي خطوة لتبدأها.", 13, Ui.TEXT_3);
+        TextView note = Ui.text(a, "ثلاث خطوات فقط. اضغط أي خطوة لتبدأها.", 13, Ui.TEXT_3);
         note.setPadding(dp(16), 0, dp(16), dp(6));
         stepsSheet.addView(note, Ui.matchWrap());
         TextView lesson = Ui.text(a, "ابدأ الدرس الأول: لعبتك الأولى خطوة بخطوة", 15, 0xFFFFFFFF);
@@ -427,6 +444,15 @@ final class SimpleMode {
             startTour();
         });
         stepsSheet.addView(lesson, Ui.margins(Ui.matchWrap(), a, 10, 4, 10, 6));
+        TextView fresh = Ui.text(a, "لعبة جديدة (فارغة أو جاهزة)", 14, Ui.TEXT);
+        fresh.setGravity(Gravity.CENTER);
+        fresh.setPadding(dp(10), dp(10), dp(10), dp(10));
+        fresh.setBackground(Ui.ripple(Ui.SURFACE_2, dp(14)));
+        fresh.setOnClickListener(v -> {
+            hideSteps();
+            newGameDialog();
+        });
+        stepsSheet.addView(fresh, Ui.margins(Ui.matchWrap(), a, 10, 0, 10, 6));
         for (int i = 0; i < STEPS.length; i++) {
             final int n = i + 1;
             LinearLayout row = Ui.row(a);
@@ -470,40 +496,26 @@ final class SimpleMode {
         done[n] = true;
         switch (n) {
             case 1:
-                new AlertDialog.Builder(a)
-                        .setTitle("لعبة جديدة")
-                        .setMessage("سنحفظ لعبتك الحالية ونغلقها. كيف تريد أن تبدأ؟")
-                        .setPositiveButton("لعبة فارغة", (d, w) -> startNewGame(false))
-                        .setNeutralButton("من لعبة جاهزة", (d, w) -> startNewGame(true))
-                        .setNegativeButton("إلغاء", null)
-                        .show();
-                break;
-            case 2:
                 showSheet();
                 break;
-            case 3:
-                if (selected) {
-                    shell.setTool("move");
-                    setHint("اسحب الشيء بإصبعك إلى المكان الذي تريده.");
-                } else {
-                    setHint("المس شيئاً في لعبتك أولاً، ثم اضغط «حرّك» واسحبه.");
-                }
-                break;
-            case 4:
-                showCollections();
-                setHint("بعد إضافة الصور: المس شيئاً ثم اضغط «صورة» واختر الصورة.");
-                break;
-            case 5:
-                shell.togglePanel(shell.events);
-                break;
-            case 6:
-                shell.play();
+            case 2:
+                withSelected(name -> showBehavior());
                 break;
             default:
-                shell.save();
-                setHint("تم حفظ لعبتك.");
+                tourEvent("play");
+                shell.play();
                 break;
         }
+    }
+
+    private void newGameDialog() {
+        new AlertDialog.Builder(a)
+                .setTitle("لعبة جديدة")
+                .setMessage("سنحفظ لعبتك الحالية ونغلقها. كيف تريد أن تبدأ؟")
+                .setPositiveButton("لعبة فارغة", (d, w) -> startNewGame(false))
+                .setNeutralButton("من لعبة جاهزة", (d, w) -> startNewGame(true))
+                .setNegativeButton("إلغاء", null)
+                .show();
     }
 
     // =============================================================== more (technical panels, still reachable)
@@ -567,6 +579,7 @@ final class SimpleMode {
             contextLabel.setVisibility(View.VISIBLE);
             toolsBar.setVisibility(View.VISIBLE);
             contextLabel.setText("أدوات الشيء المحدد");
+            if (makeBtn != null) makeBtn.setAlpha(1f);
             moveBtn = addCtx(R.drawable.ic_s2_move, "حرّك", v -> {
                 shell.setTool("move");
                 tourEvent("move");
@@ -578,6 +591,7 @@ final class SimpleMode {
         } else {
             // Nothing selected: only the two big buttons remain on screen.
             moveBtn = null;
+            if (makeBtn != null) makeBtn.setAlpha(0.55f);
             contextLabel.setVisibility(View.GONE);
             toolsBar.setVisibility(View.GONE);
         }
@@ -595,12 +609,54 @@ final class SimpleMode {
                 .show();
     }
 
+    /** Gives the name of the selected thing to {@code then}, or tells the user to touch something first. */
+    private void withSelected(final java.util.function.Consumer<String> then) {
+        Bridge.query(() -> {
+            com.badlogic.gdx.scenes.scene2d.Actor s = Bridge.editor().getSelectedActor();
+            return s == null ? "" : s.getName();
+        }, name -> {
+            if (name == null || name.isEmpty()) {
+                setHint("المس الشيء أولاً.");
+                return;
+            }
+            then.accept(name);
+        });
+    }
+
+    private void setLook(final String name, final String propsJson) {
+        new Thread(() -> {
+            try {
+                CardOps.setProps(name, propsJson);
+            } catch (Throwable t) {
+                a.runOnUiThread(() -> error(t));
+            }
+        }).start();
+    }
+
+    /** Appearance in four plain choices: picture, color, size, turn. (The full property list stays under "متقدم".) */
     private void showAppearance() {
-        menu("مظهر الشيء", new String[]{"غيّر الصورة أو اللون", "كبّر أو صغّر", "دوّر", "صور شخصيات جاهزة"}, new Runnable[]{
-                () -> {
-                    shell.togglePanel(shell.properties);
-                    setHint("في الإعدادات: اختر الصورة أو اللون.");
-                },
+        menu("مظهر الشيء", new String[]{"غيّر الصورة", "غيّر اللون", "كبّر أو صغّر", "دوّر", "صور شخصيات جاهزة", "كل إعدادات الشيء (متقدم)"}, new Runnable[]{
+                () -> withSelected(name -> listProjectFiles("images", files -> {
+                    ArrayList<String> imgs = new ArrayList<>();
+                    for (String f : files) {
+                        String l = f.toLowerCase();
+                        if (l.endsWith(".png") || l.endsWith(".jpg") || l.endsWith(".jpeg") || l.endsWith(".webp")) imgs.add(f);
+                    }
+                    if (imgs.isEmpty()) {
+                        setHint("لا توجد صور في لعبتك. أضف صوراً جاهزة أولاً.");
+                        showCollections();
+                        return;
+                    }
+                    final String[] arr = imgs.toArray(new String[0]);
+                    new AlertDialog.Builder(a).setTitle("اختر الصورة").setItems(arr,
+                            (d, w) -> setLook(name, "{\"image\":\"/" + arr[w] + "\"}")).show();
+                })),
+                () -> withSelected(name -> {
+                    final String[] colorNames = {"أحمر", "أزرق", "أخضر", "أصفر", "برتقالي", "أسود", "اللون الأصلي"};
+                    final String[] hex = {"#FF3B30", "#1E88E5", "#43A047", "#FDD835", "#FB8C00", "#222222", "#FFFFFF"};
+                    new AlertDialog.Builder(a).setTitle("اختر اللون").setItems(colorNames,
+                            (d, w) -> setLook(name, "{\"Tint\":\"" + hex[w] + "\"}")).show();
+                }),
                 () -> {
                     shell.setTool("scale");
                     setHint("اسحب لتكبّر الشيء أو تصغّره.");
@@ -609,14 +665,27 @@ final class SimpleMode {
                     shell.setTool("rotate");
                     setHint("اسحب لتدوير الشيء.");
                 },
-                this::showCollections
+                this::showCollections,
+                () -> {
+                    shell.togglePanel(shell.properties);
+                    setHint("هذه كل إعدادات الشيء للمتقدمين.");
+                }
         });
     }
 
+    /** Behavior in plain roles: player, enemy, collectible, walk animation. (Advanced panels stay under "متقدم".) */
     private void showBehavior() {
-        menu("سلوك الشيء", new String[]{"بطاقات جاهزة: عندما يلمس اللاعب هذا الشيء...", "شغّل حركة المشي", "قدرات جاهزة (يتحرك بالعصا، يقفز، يطلق...)", "ماذا يحدث عندما...؟"}, new Runnable[]{
-                this::openCards,
+        menu("سلوك الشيء", new String[]{"اجعله لاعباً (أتحكم به)", "اجعله عدواً", "اجعله شيئاً يُجمع", "شغّل حركة المشي",
+                "بطاقات مخصصة (ترتيب وإضافة)", "قدرات جاهزة (متقدم)", "ماذا يحدث عندما...؟ (متقدم)"}, new Runnable[]{
+                () -> withSelected(this::askMove),
+                () -> withSelected(name -> {
+                    if (!needPlayer()) askEnemy(name);
+                }),
+                () -> withSelected(name -> {
+                    if (!needPlayer()) makeCollectible(name);
+                }),
                 this::openWalk,
+                this::openCards,
                 () -> {
                     shell.togglePanel(shell.properties);
                     setHint("انزل في الإعدادات إلى قسم السلوكيات وأضف قدرة جاهزة.");
@@ -625,6 +694,18 @@ final class SimpleMode {
                     shell.togglePanel(shell.events);
                     setHint("اختر متى يحدث الفعل (عند اللمس أو الاصطدام...) ثم ما يحدث.");
                 }
+        });
+    }
+
+    private void makeCollectible(final String name) {
+        ensureSounds(() -> {
+            ArrayList<String> ids = new ArrayList<>();
+            ids.add("point");
+            ids.add("hide");
+            ids.add("sound");
+            HashMap<String, String> param = new HashMap<>();
+            param.put("sound", "coin.wav");
+            applyCards(name, playerName, ids, param);
         });
     }
 
@@ -639,7 +720,8 @@ final class SimpleMode {
     }
 
     private void showSounds() {
-        menu("الأصوات والمؤثرات", new String[]{"أضف صوتاً من هاتفك", "اجعل شيئاً يشغّل صوتاً"}, new Runnable[]{
+        menu("الأصوات والمؤثرات", new String[]{"أضف أصواتاً جاهزة (عملة، قفز، اصطدام، فوز)", "أضف صوتاً من هاتفك", "اجعل شيئاً يشغّل صوتاً"}, new Runnable[]{
+                () -> ensureSounds(() -> setHint("أُضيفت 4 أصوات جاهزة: coin وjump وhit وwin. تُستعمل تلقائيًا مع العملة والعدو والقفز.")),
                 () -> Bridge.query(() -> Bridge.editor().getProject().getPath(), p -> {
                     java.io.File d = new java.io.File(p, "sounds");
                     d.mkdirs();
@@ -886,13 +968,15 @@ final class SimpleMode {
         setHint("جارٍ إضافة البطاقات...");
         new Thread(() -> {
             try {
-                CardOps.addToSceneEvent(a, "onCollisionStart", blocks.toString(), varArr);
+                final boolean skipped = "SKIPPED".equals(CardOps.addToSceneEvent(a, "onCollisionStart", blocks.toString(), varArr));
                 if (start) {
                     JsonArray sb = new JsonArray();
                     sb.add(code(startCode));
                     CardOps.addToSceneEvent(a, "OnCreate", sb.toString(), null);
                 }
-                a.runOnUiThread(() -> setHint("تمت إضافة البطاقات. جرّب لعبتك بزر «العب الآن»."));
+                a.runOnUiThread(() -> setHint(skipped
+                        ? "هذه البطاقات مضافة من قبل ولن تتكرر."
+                        : "تمت إضافة البطاقات. جرّب لعبتك بزر «٣ العب»."));
             } catch (Throwable t) {
                 a.runOnUiThread(() -> error(t));
             }
@@ -935,7 +1019,7 @@ final class SimpleMode {
                             JsonArray b = new JsonArray();
                             b.add(block("setAnimation", "body", name, "animation", anim));
                             CardOps.addToSceneEvent(a, "OnCreate", b.toString(), null);
-                            a.runOnUiThread(() -> setHint("ستبدأ حركة «" + anim + "» عند بدء اللعبة. جرّبها بزر «العب الآن»."));
+                            a.runOnUiThread(() -> setHint("ستبدأ حركة «" + anim + "» عند بدء اللعبة. جرّبها بزر «٣ العب»."));
                         } catch (Throwable t) {
                             a.runOnUiThread(() -> error(t));
                         }
@@ -1032,11 +1116,11 @@ final class SimpleMode {
         stopPulse();
         switch (tour) {
             case 1:
-                say("الخطوة 1 من 8: لنضف لاعبك الأول. اضغط الزر البرتقالي «أضف شيئاً» في الأسفل ⬇", null);
+                say("الخطوة 1 من 8: لنضف لاعبك الأول. اضغط الزر البرتقالي «١ أضف» في الأسفل ⬇", null);
                 pulse(addBtn);
                 break;
             case 2:
-                say("الخطوة 2 من 8: اختر «مربع». سيكون هذا لاعبك، نبدأ بشكل بسيط نحرّكه. (إن أُغلقت اللوحة اضغط «أضف شيئاً»)", null);
+                say("الخطوة 2 من 8: اختر «مربع». سيكون هذا لاعبك، نبدأ بشكل بسيط نحرّكه. (إن أُغلقت اللوحة اضغط «١ أضف»)", null);
                 pulse(cardViews.get("مربع"));
                 break;
             case 3:
@@ -1055,14 +1139,14 @@ final class SimpleMode {
                 say("الخطوة 5 من 8: اسحب لاعبك بإصبعك إلى أي مكان في الشاشة. وعندما تنتهي اضغط «التالي».", "التالي");
                 break;
             case 6:
-                say("الخطوة 6 من 8: لاعبك لا يتحرك وحده! نحتاج «عصا التحكم» لنحرّكه بإصبعنا. اضغط «أضف شيئاً» ثم اختر «عصا التحكم».", null);
+                say("الخطوة 6 من 8: لاعبك لا يتحرك وحده! نحتاج «عصا التحكم» لنحرّكه بإصبعنا. اضغط «١ أضف» ثم اختر «عصا التحكم».", null);
                 pulse(addBtn);
                 break;
             case 7:
                 say("الخطوة 7 من 8: الآن نربط العصا باللاعب، فيتحرك حين تحرّك العصا. اضغط «اربط العصا باللاعب».", "اربط العصا باللاعب");
                 break;
             case 8:
-                say("الخطوة 8 من 8: اضغط الزر الأخضر «العب الآن» ⬇ وحرّك لاعبك بالعصا!", null);
+                say("الخطوة 8 من 8: اضغط الزر الأخضر «٣ العب» ⬇ وحرّك لاعبك بالعصا!", null);
                 pulse(playBtn);
                 break;
             default:
@@ -1202,17 +1286,18 @@ final class SimpleMode {
 
     // {Arabic name, pack, file, base name of the element}
     private static final String[][] PICTURES = {
-            {"لاعب", "platformer", "hero.png", "hero"},
-            {"فضائي", "kenney_alien", "alienPink_stand.png", "alien"},
-            {"سيارة زرقاء", "racing", "car_blue.png", "carBlue"},
-            {"سيارة حمراء", "racing", "car_red.png", "carRed"},
-            {"سيارة صفراء", "racing", "car_yellow.png", "carYellow"},
-            {"سفينة فضاء", "space", "ship.png", "ship"},
-            {"طائر", "sky_flyer", "bird.png", "bird"},
-            {"عملة", "platformer", "coin.png", "coin"},
-            {"نجمة", "starter", "star.png", "star"},
-            {"صخرة", "space", "rock.png", "rock"},
-            {"صندوق", "platformer", "crate.png", "crate"},
+            {"لاعب", "platformer", "hero.png", "hero", "120"},
+            {"فضائي", "kenney_alien", "alienPink_stand.png", "alien", "120"},
+            {"سيارة زرقاء", "racing", "car_blue.png", "carBlue", "120"},
+            {"سيارة حمراء", "racing", "car_red.png", "carRed", "120"},
+            {"سيارة صفراء", "racing", "car_yellow.png", "carYellow", "120"},
+            {"سفينة فضاء", "space", "ship.png", "ship", "120"},
+            {"طائر", "sky_flyer", "bird.png", "bird", "120"},
+            {"عملة", "platformer", "coin.png", "coin", "120"},
+            {"نجمة", "starter", "star.png", "star", "120"},
+            {"صخرة", "space", "rock.png", "rock", "120"},
+            {"صندوق", "platformer", "crate.png", "crate", "120"},
+            {"أرض عشبية", "platformer", "grass_ground.png", "ground", "400"},
     };
 
     private void picturesSection(LinearLayout col) {
@@ -1224,6 +1309,7 @@ final class SimpleMode {
             final String pack = it[1];
             final String file = it[2];
             final String base = it[3];
+            final int size = Integer.parseInt(it[4]);
             LinearLayout card = Ui.column(a);
             card.setGravity(Gravity.CENTER);
             card.setPadding(dp(6), dp(10), dp(6), dp(8));
@@ -1242,7 +1328,7 @@ final class SimpleMode {
             cardViews.put(label, card);
             card.setOnClickListener(v -> {
                 hideSheet();
-                addPicture(label, pack, file, base);
+                addPicture(label, pack, file, base, size);
             });
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
             lp.width = 0;
@@ -1252,7 +1338,7 @@ final class SimpleMode {
         col.addView(g, Ui.matchWrap());
     }
 
-    private void addPicture(final String label, final String pack, final String file, final String base) {
+    private void addPicture(final String label, final String pack, final String file, final String base, final int size) {
         shell.save();
         Bridge.query(() -> Bridge.editor().getProject().getPath(), path -> new Thread(() -> {
             try {
@@ -1267,7 +1353,7 @@ final class SimpleMode {
                 try (java.io.InputStream in = a.getAssets().open("collections/" + pack + "/" + file)) {
                     android.graphics.BitmapFactory.decodeStream(in, null, o);
                 }
-                float k = 120f / Math.max(1, Math.max(o.outWidth, o.outHeight));
+                float k = (float) size / Math.max(1, Math.max(o.outWidth, o.outHeight));
                 int w = Math.max(16, Math.round(o.outWidth * k));
                 int h = Math.max(16, Math.round(o.outHeight * k));
                 String name = CardOps.uniqueName(base);
@@ -1285,10 +1371,197 @@ final class SimpleMode {
                 a.runOnUiThread(() -> {
                     setHint("أضفتُ «" + label + "» إلى لعبتك. المسها لتختارها وتحرّكها.");
                     if (tour == 2) tourEvent("added:مربع");
+                    else if (tour == 0) askRole(name, label);
                 });
             } catch (Throwable t) {
                 a.runOnUiThread(() -> error(t));
             }
+        }).start());
+    }
+    // =============================================================== role wizard after adding a picture
+    // player / enemy / collectible / decoration, then only the few questions that role needs; the rest is automatic.
+
+    private String playerName = null;
+
+    private boolean needPlayer() {
+        if (playerName == null) {
+            setHint("أضف اللاعب أولاً: اختر «لاعب» عند إضافة صورته.");
+            return true;
+        }
+        return false;
+    }
+
+    private void askRole(final String name, final String label) {
+        menu("ما دور «" + label + "» في لعبتك؟",
+                new String[]{"لاعب (أتحكم به)", "عدو", "شيء يُجمع (يعطي نقطة ويختفي)", "ديكور (لا يفعل شيئاً)"},
+                new Runnable[]{
+                        () -> askMove(name),
+                        () -> {
+                            if (!needPlayer()) askEnemy(name);
+                        },
+                        () -> {
+                            if (needPlayer()) return;
+                            makeCollectible(name);
+                        },
+                        () -> setHint("تمام، سيبقى «" + label + "» ديكوراً.")
+                });
+    }
+
+    private void askMove(final String name) {
+        menu("كيف تريد أن تحرّكه؟", new String[]{"بعصا التحكم (حركة من الأعلى)", "باللمس (يتبع إصبعي)", "منصات: يمشي ويقفز"}, new Runnable[]{
+                () -> setupPlayer(name, true),
+                () -> setupPlayer(name, false),
+                () -> setupPlatformer(name)
+        });
+    }
+
+    private void askEnemy(final String name) {
+        menu("ماذا يحدث عندما يلمس اللاعب هذا العدو؟",
+                new String[]{"يخسر اللاعب حياة ويعود لنقطة البداية", "يصطدمان ويرتدان (مثل السيارات)", "لا شيء"},
+                new Runnable[]{
+                        () -> ensureSounds(() -> {
+                            ArrayList<String> ids = new ArrayList<>();
+                            ids.add("sound");
+                            ids.add("life");
+                            ids.add("respawn");
+                            HashMap<String, String> param = new HashMap<>();
+                            param.put("sound", "hit.wav");
+                            applyCards(name, playerName, ids, param);
+                        }),
+                        () -> new Thread(() -> {
+                            try {
+                                CardOps.setProps(name, "{\"type\":\"DYNAMIC\"}");
+                                a.runOnUiThread(() -> setHint("سيصطدم اللاعب والعدو ويرتدان عند اللعب."));
+                            } catch (Throwable t) {
+                                a.runOnUiThread(() -> error(t));
+                            }
+                        }).start(),
+                        () -> setHint("تمام، لن يحدث شيء عند اللمس.")
+                });
+    }
+
+    /** Makes {@code name} the player: dynamic body, no gravity (top-down), and moved by the joystick or by touching the screen. */
+    private void setupPlayer(final String name, final boolean joystick) {
+        playerName = name;
+        shell.save();
+        setHint("جارٍ تجهيز اللاعب...");
+        new Thread(() -> {
+            try {
+                CardOps.setProps(name, "{\"type\":\"DYNAMIC\",\"Fixed Rotation\":true}");
+                JsonArray g = new JsonArray();
+                g.add(block("setWorldGravity", "strength", "0"));
+                CardOps.addToSceneEvent(a, "OnCreate", g.toString(), null);
+                JsonArray step = new JsonArray();
+                if (joystick) {
+                    String joy = null;
+                    for (String[] k : CardOps.elementKinds()) {
+                        if (joy == null && k[1] != null && k[1].toUpperCase().contains("JOYSTICK")) joy = k[0];
+                    }
+                    if (joy == null) {
+                        joy = CardOps.uniqueName("joystick");
+                        CardOps.addElement(joy, "JOYSTICK", "{\"width\":300,\"height\":300,\"x\":220,\"y\":220}");
+                    }
+                    step.add(block("moveWithJoystick", "body", name, "joystick", joy, "speed", "350"));
+                } else {
+                    JsonObject tx = new JsonObject();
+                    tx.addProperty("r", "touch x");
+                    tx.add("args", new JsonArray());
+                    JsonObject ty = new JsonObject();
+                    ty.addProperty("r", "touch y");
+                    ty.add("args", new JsonArray());
+                    JsonObject go = new JsonObject();
+                    go.addProperty("block", "goTo");
+                    JsonObject gf = new JsonObject();
+                    gf.addProperty("body", name);
+                    gf.add("x", tx);
+                    gf.add("y", ty);
+                    go.add("fields", gf);
+                    JsonArray doArr = new JsonArray();
+                    doArr.add(go);
+                    JsonObject iff = new JsonObject();
+                    iff.addProperty("block", "ifTouching");
+                    iff.add("fields", new JsonObject());
+                    iff.add("do", doArr);
+                    step.add(iff);
+                }
+                CardOps.addToSceneEvent(a, "OnStep", step.toString(), null);
+                a.runOnUiThread(() -> setHint(joystick
+                        ? "تم! لاعبك يتحرك الآن بعصا التحكم. جرّبه بزر «٣ العب»."
+                        : "تم! لاعبك يتبع إصبعك الآن. جرّبه بزر «٣ العب»."));
+            } catch (Throwable t) {
+                a.runOnUiThread(() -> error(t));
+            }
+        }).start();
+    }
+    /**
+     * Platformer: gravity, walking with the joystick and a green jump button (the documented "Coin Run" recipe).
+     * The player can jump at any moment (there is no ground check yet), so add a ground under it.
+     */
+    private void setupPlatformer(final String name) {
+        playerName = name;
+        shell.save();
+        setHint("جارٍ تجهيز لاعب المنصات...");
+        Bridge.query(() -> Bridge.editor().getProject().getPath(), path -> new Thread(() -> {
+            try {
+                java.io.File images = new java.io.File(path, "images");
+                images.mkdirs();
+                if (!CollectionsDialog.copy(a, "platformer/btn_jump.png", images)) {
+                    throw new Exception("تعذّر نسخ صورة زر القفز.");
+                }
+                copyReadySounds(path);
+                CardOps.setProps(name, "{\"type\":\"DYNAMIC\",\"Fixed Rotation\":true}");
+                JsonArray g = new JsonArray();
+                g.add(block("setWorldGravity", "strength", "800"));
+                CardOps.addToSceneEvent(a, "OnCreate", g.toString(), null);
+                String joy = null;
+                for (String[] k : CardOps.elementKinds()) {
+                    if (joy == null && k[1] != null && k[1].toUpperCase().contains("JOYSTICK")) joy = k[0];
+                }
+                if (joy == null) {
+                    joy = CardOps.uniqueName("joystick");
+                    CardOps.addElement(joy, "JOYSTICK", "{\"width\":300,\"height\":300,\"x\":40,\"y\":40,\"z\":100}");
+                }
+                JsonArray step = new JsonArray();
+                step.add(block("walkWithJoystick", "body", name, "joystick", joy, "speed", "300"));
+                CardOps.addToSceneEvent(a, "OnStep", step.toString(), null);
+                String jumpName = CardOps.uniqueName("jumpBtn");
+                CardOps.addElement(jumpName, "BOX", "{\"type\":\"UI\",\"x\":540,\"y\":60,\"width\":150,\"height\":150,\"image\":\"/btn_jump.png\",\"z\":100}");
+                JsonArray jump = new JsonArray();
+                jump.add(block("jump", "body", name, "power", "450"));
+                jump.add(block("playSound", "Sound", "jump.wav"));
+                CardOps.addToElementEvent(a, jumpName, "onTouchStart", jump.toString());
+                a.runOnUiThread(() -> setHint("تم! العصا للمشي والزر الأخضر للقفز. أضف «أرض عشبية» تحت لاعبك وإلا سيسقط."));
+            } catch (Throwable t) {
+                a.runOnUiThread(() -> error(t));
+            }
+        }).start());
+    }
+    // =============================================================== ready sound effects (assets/sounds)
+
+    private static final String[] READY_SOUNDS = {"coin.wav", "jump.wav", "hit.wav", "win.wav"};
+
+    /** Copies the ready sound effects into the game's sounds folder. Files that already exist are kept. */
+    private void copyReadySounds(String projectPath) {
+        java.io.File dir = new java.io.File(projectPath, "sounds");
+        dir.mkdirs();
+        for (String f : READY_SOUNDS) {
+            java.io.File target = new java.io.File(dir, f);
+            if (target.exists()) continue;
+            try (java.io.InputStream in = a.getAssets().open("sounds/" + f);
+                 java.io.OutputStream out = new java.io.FileOutputStream(target)) {
+                byte[] buf = new byte[8192];
+                int r;
+                while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** Makes sure the ready sounds are in the game, then runs {@code then} on the UI thread. */
+    private void ensureSounds(final Runnable then) {
+        Bridge.query(() -> Bridge.editor().getProject().getPath(), path -> new Thread(() -> {
+            copyReadySounds(path);
+            a.runOnUiThread(then);
         }).start());
     }
 }

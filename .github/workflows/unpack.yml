@@ -1,0 +1,35 @@
+# Added for Lo3bati: unpacks the project parts (Lo3bati-part-*.zip) uploaded to the repository root,
+# so the whole project can be added with a few uploads instead of ~1600 files.
+# After unpacking it starts "Check files" and "Build Apk" by itself.
+name: Unpack project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the parts and commit the files
+        run: |
+          ls -la Lo3bati-part-*.zip
+          for z in Lo3bati-part-*.zip; do
+            unzip -o -q "$z" -x ".github/*"
+          done
+          rm -f Lo3bati-part-*.zip
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack Lo3bati project files"
+          git push
+      - name: Start Check files and Build Apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run check-files.yml --ref "${{ github.ref_name }}" || echo "Could not start Check files: start it by hand."
+          gh workflow run android-build.yml --ref "${{ github.ref_name }}" || echo "Could not start Build Apk: start it by hand."

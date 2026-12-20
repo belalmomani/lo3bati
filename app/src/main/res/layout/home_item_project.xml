@@ -14,7 +14,7 @@
         android:layout_height="30dp"
         android:background="@drawable/home_icon_box"
         android:gravity="center"
-        android:text="2D"
+        android:text="ل"
         android:textColor="@color/home_text_secondary"
         android:textSize="11sp"
         android:textStyle="bold" />
